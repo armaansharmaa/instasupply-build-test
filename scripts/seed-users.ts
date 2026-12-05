@@ -45,10 +45,22 @@ for (const line of previous.split("\n")) {
   }
 }
 const users = [
-  ["customer", "customer1@instasupply.test", "15555550101", "123456"],
-  ["customer", "customer2@instasupply.test", "15555550102", "234567"],
-  ["driver", "driver1@instasupply.test", "15555550201", "345678"],
-  ["driver", "driver2@instasupply.test", "15555550202", "456789"],
+  [
+    "customer",
+    "customer1@instasupply.test",
+    "15555550101",
+    "123456",
+    "Maya Chen",
+  ],
+  [
+    "customer",
+    "customer2@instasupply.test",
+    "15555550102",
+    "234567",
+    "Liam Patel",
+  ],
+  ["driver", "driver1@instasupply.test", "15555550201", "345678", "Sam Rivera"],
+  ["driver", "driver2@instasupply.test", "15555550202", "456789", "Jordan Lee"],
 ];
 let existing: User[] = [];
 for (let page = 1;; page++) {
@@ -85,7 +97,7 @@ async function save(
   );
   await Deno.chmod(file, 0o600);
 }
-for (const [role, email, phone, otp] of users) {
+for (const [role, email, phone, otp, fullName] of users) {
   let user = existing.find((u) => u.email?.toLowerCase() === email);
   let password = oldPasswords.get(email) ??
     "(existing password unknown; use --reset-passwords)";
@@ -105,6 +117,7 @@ for (const [role, email, phone, otp] of users) {
       email_confirm: true,
       phone,
       phone_confirm: true,
+      user_metadata: { full_name: fullName },
     });
     if (created.error || !created.data.user) {
       throw new Error(`Failed to create ${email}`);
@@ -138,7 +151,10 @@ for (const [role, email, phone, otp] of users) {
       `Existing ${email} is not confirmed with the expected phone; refusing to alter credentials`,
     );
   }
-  const updated = await client.from("profiles").update({ role }).eq(
+  const updated = await client.from("profiles").update({
+    role,
+    full_name: fullName,
+  }).eq(
     "id",
     user.id,
   ).select("id").single();
