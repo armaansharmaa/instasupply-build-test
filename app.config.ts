@@ -4,6 +4,9 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 const BRAND_GREEN = '#1E9E5A';
 const PACKAGE_ID = 'ca.instasupply.buildtest';
+// Public identifiers (they ship inside every build); EAS CLI can't write them into a .ts config.
+const EAS_OWNER = 'armaansharmaa';
+const EAS_PROJECT_ID = '55d7063d-a138-47b8-8c6e-b54ef0adea2d';
 
 // Git-ignored; on EAS it comes from a file environment variable.
 const googleServicesFile = process.env.GOOGLE_SERVICES_JSON ?? './google-services.json';
@@ -12,6 +15,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'InstaSupply',
   slug: 'instasupply-build-test',
+  owner: EAS_OWNER,
   version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
@@ -85,7 +89,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   extra: {
     eas: {
-      projectId: process.env.EAS_PROJECT_ID,
+      projectId: EAS_PROJECT_ID,
     },
   },
 });
