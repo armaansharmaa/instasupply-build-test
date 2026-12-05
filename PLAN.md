@@ -1,6 +1,6 @@
 # InstaSupply Build Test — Plan
 
-**Stack:** Expo SDK 57 (React Native, dev builds), Supabase (Postgres + RLS, Auth, Realtime, Edge Functions, pg_cron/pg_net), Stripe test mode (PaymentSheet), Expo Push (FCM v1), react-native-maps, and our own Swift/Kotlin native module.
+**Stack:** Expo SDK 58 (React Native, dev builds), Supabase (Postgres + RLS, Auth, Realtime, Edge Functions, pg_cron/pg_net), Stripe test mode (PaymentSheet), Expo Push (FCM v1), react-native-maps, and our own Swift/Kotlin native module.
 
 ## 1. Tables and who can read or write each one
 Clients have **no INSERT/UPDATE/DELETE** on business tables. Every change goes through an Edge Function or a locked Postgres function that checks the caller. Every policy also requires a **verified session**: password **and** phone OTP completed for *this* session. The anon role has no access.
