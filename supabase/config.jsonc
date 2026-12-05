@@ -463,7 +463,11 @@
 
   "functions": {
     "otp-challenge": { "verify_jwt": true },
-    "otp-verify": { "verify_jwt": true }
+    "otp-verify": { "verify_jwt": true },
+    "create-order": { "verify_jwt": true },
+    "cancel-order": { "verify_jwt": true },
+    "stripe-webhook": { "verify_jwt": false },
+    "reconcile": { "verify_jwt": false }
   },
 
   "edge_runtime": {

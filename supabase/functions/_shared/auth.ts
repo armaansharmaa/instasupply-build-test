@@ -44,3 +44,24 @@ export async function requirePasswordSession(
   }
   return { userId: user.id, sessionId: data.session_id, jwt, user };
 }
+
+export type VerifiedRoleDeps = {
+  getUser: GetUser;
+  sessionStatus: (jwt: string) => Promise<{ verified: boolean; role: string } | null>;
+};
+
+export async function requireVerifiedRole(
+  req: Request,
+  role: 'customer' | 'driver',
+  deps: VerifiedRoleDeps,
+): Promise<PasswordSession> {
+  const session = await requirePasswordSession(req, deps.getUser);
+  let status: { verified: boolean; role: string } | null;
+  try {
+    status = await deps.sessionStatus(session.jwt);
+  } catch {
+    throw new HttpError(401, 'unauthorized');
+  }
+  if (!status || !status.verified || status.role !== role) throw new HttpError(403, 'forbidden');
+  return session;
+}
