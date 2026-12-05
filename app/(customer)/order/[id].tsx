@@ -1,12 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Pressable, View, StyleSheet } from 'react-native';
+import {
+  ActivityIndicator,
+  AppState,
+  Pressable,
+  View,
+  StyleSheet,
+  useWindowDimensions,
+} from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useStripe } from '@stripe/stripe-react-native';
 import * as Haptics from 'expo-haptics';
-import { ArrowLeft, CheckCircle2, MapPin } from 'lucide-react-native';
+import { ArrowLeft, CheckCircle2 } from 'lucide-react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { useCart } from '../../../src/features/cart/store';
+import { TrackingMap } from '../../../src/features/tracking/TrackingMap';
+import {
+  useDriverLocation,
+  type DriverLocation,
+} from '../../../src/features/tracking/useDriverLocation';
 import {
   cancelOrder,
   createOrder,
@@ -61,6 +73,8 @@ export default function OrderDetail() {
   const order = query.data?.order;
   const delivery = query.data?.delivery;
   const items = query.data?.items ?? [];
+  const tracking = useDriverLocation(delivery?.id, delivery?.status === 'picked_up');
+  const { height } = useWindowDimensions();
   useEffect(() => {
     if (!id) return;
     const refresh = () => {
@@ -192,11 +206,21 @@ export default function OrderDetail() {
               : null;
   return (
     <Screen contentStyle={{ gap: 20 }}>
+      {delivery && (
+        <View style={styles.mapTop}>
+          <TrackingMap
+            pickup={{ latitude: delivery.pickup_lat, longitude: delivery.pickup_lng }}
+            dropoff={{ latitude: delivery.dropoff_lat, longitude: delivery.dropoff_lng }}
+            location={tracking.location}
+            height={height * 0.55}
+          />
+        </View>
+      )}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Go back"
         onPress={() => router.back()}
-        style={styles.backButton}
+        style={[styles.backButton, delivery && styles.backOverlay]}
       >
         <ArrowLeft />
       </Pressable>
@@ -210,11 +234,13 @@ export default function OrderDetail() {
         </>
       ) : (
         <>
-          <View style={styles.trackingCard}>
-            <MapPin size={28} color={theme.colors.green[700]} />
-            <Text variant="heading">Delivery tracking</Text>
-            <Text variant="small">{order.dropoff_address}</Text>
-          </View>
+          {delivery?.status === 'picked_up' && (
+            <TrackingStatus
+              location={tracking.location}
+              live={tracking.live}
+              dropoff={{ latitude: delivery.dropoff_lat, longitude: delivery.dropoff_lng }}
+            />
+          )}
           {error ? <Banner message={error} /> : null}
           {waiting && order.payment_status === 'unpaid' && (
             <Card>
@@ -279,6 +305,43 @@ export default function OrderDetail() {
         </>
       )}
     </Screen>
+  );
+}
+
+function TrackingStatus({
+  location,
+  live,
+  dropoff,
+}: {
+  location: DriverLocation | null;
+  live: boolean;
+  dropoff: { latitude: number; longitude: number };
+}) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  if (!location)
+    return <Text variant="small">{live ? 'Waiting for driver location…' : 'Reconnecting…'}</Text>;
+  const seconds = Math.max(0, Math.floor((now - Date.parse(location.recorded_at)) / 1000));
+  const age = seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min`;
+  const radians = (degrees: number) => (degrees * Math.PI) / 180;
+  const dLat = radians(dropoff.latitude - location.lat);
+  const dLng = radians(dropoff.longitude - location.lng);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(radians(location.lat)) * Math.cos(radians(dropoff.latitude)) * Math.sin(dLng / 2) ** 2;
+  const distance = 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+  const minutes = Math.max(1, Math.ceil(distance / Math.max(location.speed_mps ?? 0, 6) / 60));
+  return (
+    <View style={styles.orderStatus}>
+      <Text variant="small">
+        {live ? 'Live' : 'Reconnecting…'} · updated {age} ago
+      </Text>
+      <Text variant="mono">{minutes} min approx.</Text>
+      {seconds > 60 && <Banner message={`Driver’s signal is weak — last seen ${age} ago`} />}
+    </View>
   );
 }
 
@@ -397,13 +460,17 @@ function ReceiptCard({ order }: { order: Order }) {
 
 const styles = StyleSheet.create({
   backButton: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  trackingCard: {
-    minHeight: 150,
+  mapTop: { marginHorizontal: -24, marginTop: -24 },
+  backOverlay: {
+    position: 'absolute',
+    top: 16,
+    left: 16,
+    backgroundColor: '#FFFFFF',
     borderRadius: 22,
-    padding: 22,
-    backgroundColor: '#DCEAFE',
-    justifyContent: 'center',
-    gap: 8,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    elevation: 3,
   },
   paymentConfirmedRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   orderStatus: { gap: 8 },

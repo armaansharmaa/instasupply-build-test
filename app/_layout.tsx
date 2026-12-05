@@ -24,6 +24,7 @@ import { useSession } from '../src/features/auth/useSession';
 import { useSessionStatus } from '../src/features/auth/useSessionStatus';
 import { AuthContext } from '../src/features/auth/AuthContext';
 import { signOut } from '../src/features/auth/signOut';
+import { useTrackingCleanup } from '../src/features/tracking/useTrackingCleanup';
 import { queryClient } from '../src/lib/queryClient';
 import { Screen } from '../src/ui/Screen';
 import { Text } from '../src/ui/Text';
@@ -42,6 +43,7 @@ function Gate() {
   });
   const { session, loading } = useSession();
   const statusQuery = useSessionStatus(session);
+  useTrackingCleanup(session?.user.id, !loading && (!session || statusQuery.isSuccess));
   const waiting = (!fontsLoaded && !fontError) || loading || (!!session && statusQuery.isPending);
   const status = statusQuery.data ?? null;
   const pushPrimer = usePushRegistration(

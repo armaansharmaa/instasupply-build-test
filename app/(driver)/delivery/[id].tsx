@@ -1,8 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
-import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import * as Location from 'expo-location';
+import { TrackingMap } from '../../../src/features/tracking/TrackingMap';
+import { AppState, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { useAuth } from '../../../src/features/auth/AuthContext';
 import {
@@ -19,6 +21,7 @@ import {
 } from '../../../src/features/driver/useDriverDeliveries';
 import {
   requestTrackingPermissions,
+  setActiveDelivery,
   startTracking,
   stopTracking,
 } from '../../../src/features/tracking/locationTask';
@@ -46,6 +49,19 @@ export default function DeliveryScreen() {
   const battery = useDriverBattery().status;
   const warning = useBatteryWarning(id);
   const [busy, setBusy] = useState(false);
+  const [locationGranted, setLocationGranted] = useState(false);
+  useEffect(() => {
+    const check = () => {
+      void Location.getForegroundPermissionsAsync()
+        .then((permission) => setLocationGranted(permission.granted))
+        .catch(() => {});
+    };
+    check();
+    const app = AppState.addEventListener('change', (state) => {
+      if (state === 'active') check();
+    });
+    return () => app.remove();
+  }, []);
   const busyRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [locationSheet, setLocationSheet] = useState<'primer' | 'denied' | null>(null);
@@ -67,6 +83,7 @@ export default function DeliveryScreen() {
       if (delivery.status === 'assigned') {
         if (!(await warning.check())) return;
         update(await advanceDelivery(delivery.id, 'picked_up'));
+        await setActiveDelivery(delivery.id);
         setLocationSheet('primer');
       } else if (delivery.status === 'picked_up') {
         update(await advanceDelivery(delivery.id, 'delivered'));
@@ -92,10 +109,12 @@ export default function DeliveryScreen() {
     setBusy(true);
     try {
       const permission = await requestTrackingPermissions();
+      setLocationGranted(permission.foreground.granted);
       if (!permission.foreground.granted || !permission.background?.granted) {
         setLocationSheet('denied');
         return;
       }
+      await setActiveDelivery(delivery.id);
       await startTracking(delivery.order_short_code);
       setLocationSheet(null);
     } catch {
@@ -153,6 +172,12 @@ export default function DeliveryScreen() {
           )}
           <Card style={delivery.status === 'cancelled' ? styles.cancelled : undefined}>
             <Text variant="lead">Route</Text>
+            <TrackingMap
+              pickup={{ latitude: delivery.pickup_lat, longitude: delivery.pickup_lng }}
+              dropoff={{ latitude: delivery.dropoff_lat, longitude: delivery.dropoff_lng }}
+              showsUserLocation={locationGranted}
+              height={220}
+            />
             <Text variant="small" style={styles.muted}>
               PICKUP · {delivery.pickup_name}
             </Text>
