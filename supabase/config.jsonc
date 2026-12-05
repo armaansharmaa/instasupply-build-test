@@ -461,6 +461,11 @@
     }
   },
 
+  "functions": {
+    "otp-challenge": { "verify_jwt": true },
+    "otp-verify": { "verify_jwt": true }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.
