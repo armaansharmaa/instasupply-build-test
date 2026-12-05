@@ -35,6 +35,11 @@ export default function Orders() {
         },
         () => void refetch(),
       )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'deliveries' },
+        () => void refetch(),
+      )
       .subscribe((status) => {
         if (status === 'SUBSCRIBED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT')
           void refetch();
@@ -109,20 +114,50 @@ function OrderCard({
   onPress: () => void;
 }) {
   const itemCount = order.order_items.reduce((sum, item) => sum + item.quantity, 0);
+  const delivery = order.deliveries;
+  const steps = [
+    !!order.paid_at,
+    !!delivery?.assigned_at,
+    !!delivery?.picked_up_at,
+    !!delivery?.delivered_at || !!order.delivered_at,
+  ];
+  const labels = ['Paid', 'Assigned', 'Picked up', 'Delivered'];
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Order ${order.short_code}`}
       onPress={onPress}
+      style={({ pressed }) => pressed && styles.pressed}
     >
       <Card>
         <View style={styles.orderHeader}>
           <Text variant="mono">{order.short_code}</Text>
-          <StatusPill status={order.status === 'cancelled' ? order.payment_status : order.status} />
+          <StatusPill
+            status={order.status === 'cancelled' ? 'cancelled' : (delivery?.status ?? order.status)}
+          />
         </View>
         <View style={styles.orderSummary}>
           <Text style={{ color: theme.colors.muted }}>{itemCount} items</Text>
           <Text variant="mono">{money(order.total_cents)}</Text>
+        </View>
+        <View
+          accessibilityLabel={`Progress: ${labels.filter((_, index) => steps[index]).join(', ') || 'Payment pending'}`}
+        >
+          <View style={styles.progress}>
+            {steps.map((done, index) => (
+              <View
+                key={labels[index]}
+                style={[styles.progressSegment, done && styles.progressDone]}
+              />
+            ))}
+          </View>
+          <View style={styles.progressLabels}>
+            {labels.map((label) => (
+              <Text key={label} variant="caption" style={styles.muted}>
+                {label}
+              </Text>
+            ))}
+          </View>
         </View>
       </Card>
     </Pressable>
@@ -140,4 +175,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   orderSummary: { flexDirection: 'row', justifyContent: 'space-between' },
+  pressed: { opacity: 0.7 },
+  progress: { flexDirection: 'row', gap: 4 },
+  progressSegment: { height: 4, flex: 1, borderRadius: 4, backgroundColor: theme.colors.line },
+  progressDone: { backgroundColor: theme.colors.green[500] },
+  progressLabels: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
+  muted: { color: theme.colors.muted },
 });

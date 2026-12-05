@@ -89,7 +89,7 @@ export default function Shop() {
             accessibilityRole="button"
             accessibilityLabel="Set delivery address at checkout"
             onPress={() => router.push('/(customer)/checkout')}
-            style={styles.addressChip}
+            style={({ pressed }) => [styles.addressChip, pressed && styles.pressed]}
           >
             <Text variant="lead">Your jobsite </Text>
             <ChevronRight size={18} />
@@ -169,6 +169,7 @@ function ProductTile({
 }
 
 const styles = StyleSheet.create({
+  pressed: { opacity: 0.65 },
   addressChip: {
     flexDirection: 'row',
     alignItems: 'center',

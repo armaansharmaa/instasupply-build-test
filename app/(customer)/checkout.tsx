@@ -141,7 +141,7 @@ export default function Checkout() {
         accessibilityRole="button"
         accessibilityLabel="Go back"
         onPress={() => router.back()}
-        style={styles.backButton}
+        style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
       >
         <ArrowLeft color={theme.colors.ink} />
       </Pressable>
@@ -175,7 +175,8 @@ export default function Checkout() {
       </Card>
       <OrderSummaryCard subtotal={subtotal} fee={fee} tax={tax} total={total} />
       <Button
-        title={`Pay ${money(serverAmount ?? total)}`}
+        title="Pay"
+        amount={money(serverAmount ?? total)}
         loading={loading}
         disabled={
           !selected.length || productsQuery.isPending || productsQuery.isError || validatingAddress
@@ -324,6 +325,7 @@ function OrderSummaryCard({
 }
 
 const styles = StyleSheet.create({
+  pressed: { opacity: 0.65 },
   backButton: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', minWidth: 44 },
   cartItem: {
     gap: 8,

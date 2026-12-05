@@ -38,7 +38,7 @@ export default function SignIn() {
         accessibilityRole="button"
         accessibilityLabel="Go back"
         onPress={() => router.back()}
-        style={styles.backButton}
+        style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
       >
         <ArrowLeft color={theme.colors.ink} />
       </Pressable>
@@ -73,22 +73,41 @@ export default function SignIn() {
         <Button title="Sign in" loading={loading} onPress={() => void submit()} />
       </View>
       <View style={styles.footer}>
-        <Text style={styles.footerText}>
-          New to InstaSupply?{' '}
-          <Text onPress={() => router.push('/(auth)/sign-up' as Href)} style={styles.footerLink}>
-            Create account
-          </Text>
-        </Text>
+        <View style={styles.footerRow}>
+          <Text style={styles.footerText}>New to InstaSupply?</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/(auth)/sign-up' as Href)}
+            style={({ pressed }) => [styles.footerButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.footerLink}>Create account</Text>
+          </Pressable>
+        </View>
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  backButton: { alignSelf: 'flex-start', padding: 8, marginLeft: -8 },
-  header: { marginTop: 38, gap: 10 },
+  pressed: { opacity: 0.65 },
+  backButton: {
+    alignSelf: 'flex-start',
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center',
+    padding: 8,
+    marginLeft: -8,
+  },
+  header: { marginTop: 40, gap: 8 },
   form: { gap: 20, marginTop: 36 },
   footer: { flex: 1, justifyContent: 'flex-end', paddingTop: 32 },
+  footerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+  },
+  footerButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   footerText: { textAlign: 'center', color: theme.colors.muted },
   footerLink: { color: theme.colors.green[700], fontFamily: theme.fonts.bold },
 });

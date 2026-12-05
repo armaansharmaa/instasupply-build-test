@@ -1,9 +1,10 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useState } from 'react';
 import Constants from 'expo-constants';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../../src/features/auth/AuthContext';
 import { signOut } from '../../../src/features/auth/signOut';
+import { SignOutSheet } from '../../../src/features/auth/SignOutSheet';
 import { supabase } from '../../../src/lib/supabase';
 import { Button } from '../../../src/ui/Button';
 import { Banner, Card, OfflineBanner, StatusPill } from '../../../src/ui';
@@ -13,6 +14,7 @@ import { theme } from '../../../src/ui/theme';
 export default function Account() {
   const { session } = useAuth();
   const [loading, setLoading] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState('');
   const profile = useQuery({
     queryKey: ['profile', session?.user.id],
@@ -33,6 +35,7 @@ export default function Account() {
     try {
       await signOut();
     } catch {
+      setConfirming(false);
       setError('Could not sign out. Please try again.');
     } finally {
       setLoading(false);
@@ -44,7 +47,10 @@ export default function Account() {
       <Text variant="title">Account</Text>
       <OfflineBanner />
       {error ? <Banner message={error} /> : null}
-      <StatusPill status="Test mode" />
+      <View style={styles.badges}>
+        <StatusPill status="Customer" />
+        <StatusPill status="Test mode" />
+      </View>
       <Card>
         {profile.isPending ? (
           <Text>Loading account…</Text>
@@ -65,7 +71,13 @@ export default function Account() {
         title="Sign out"
         variant="secondary"
         loading={loading}
-        onPress={() => void logout()}
+        onPress={() => setConfirming(true)}
+      />
+      <SignOutSheet
+        open={confirming}
+        loading={loading}
+        onClose={() => setConfirming(false)}
+        onConfirm={() => void logout()}
       />
       <Text variant="small" style={{ color: theme.colors.muted }}>
         Version {Constants.expoConfig?.version ?? '1.0.0'}
@@ -76,4 +88,5 @@ export default function Account() {
 
 const styles = StyleSheet.create({
   content: { gap: 20, paddingTop: 40 },
+  badges: { flexDirection: 'row', gap: 8 },
 });

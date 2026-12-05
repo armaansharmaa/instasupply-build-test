@@ -32,7 +32,7 @@ export function TextField({
             accessibilityRole="button"
             accessibilityLabel={visible ? 'Hide password' : 'Show password'}
             onPress={() => setVisible(!visible)}
-            hitSlop={12}
+            style={({ pressed }) => [styles.eyeButton, pressed && styles.pressed]}
           >
             {visible ? (
               <EyeOff size={20} color={theme.colors.muted} />
@@ -64,6 +64,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     gap: 12,
   },
+  eyeButton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: -12,
+  },
+  pressed: { opacity: 0.65 },
   error: { borderColor: theme.colors.red },
   input: {
     flex: 1,

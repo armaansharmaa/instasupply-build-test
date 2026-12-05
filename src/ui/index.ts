@@ -1,3 +1,4 @@
+export { Checkbox } from './Checkbox';
 export { Card } from './Card';
 export { Chip } from './Chip';
 export { StatusPill } from './StatusPill';

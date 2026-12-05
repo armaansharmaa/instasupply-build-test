@@ -7,5 +7,12 @@ export function Card({ children, style }: { children: ReactNode; style?: ViewSty
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: 'white', borderRadius: theme.radius.card, padding: 20, gap: 12 },
+  card: {
+    backgroundColor: theme.colors.white,
+    borderRadius: theme.radius.card,
+    padding: 20,
+    gap: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: theme.colors.line,
+  },
 });

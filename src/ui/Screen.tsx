@@ -39,5 +39,5 @@ export function Screen({
 }
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: 24, paddingVertical: 24 },
+  content: { flexGrow: 1, paddingHorizontal: 20, paddingVertical: 20 },
 });

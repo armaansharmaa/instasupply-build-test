@@ -49,7 +49,7 @@ export function TrackingMap({
             { latitude: dropoffLat, longitude: dropoffLng },
           ],
       {
-        edgePadding: { top: 60, right: 60, bottom: 100, left: 60 },
+        edgePadding: { top: 80, right: 60, bottom: 80, left: 60 },
         animated: true,
       },
     );
@@ -66,6 +66,7 @@ export function TrackingMap({
         onMapReady={() => setReady(true)}
         onPanDrag={() => setFollowing(false)}
         showsUserLocation={showsUserLocation}
+        maxZoomLevel={15}
         customMapStyle={Platform.OS === 'android' ? mutedStyle : undefined}
       >
         <Marker coordinate={pickup} title="Depot" pinColor="#17693A" />
@@ -76,7 +77,7 @@ export function TrackingMap({
         <Pressable
           accessibilityRole="button"
           onPress={() => setFollowing(true)}
-          style={styles.chip}
+          style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
         >
           <Text variant="small">Re-centre</Text>
         </Pressable>
@@ -86,6 +87,7 @@ export function TrackingMap({
 }
 const styles = StyleSheet.create({
   container: { overflow: 'hidden', backgroundColor: '#ebece8' },
+  pressed: { opacity: 0.65 },
   chip: {
     position: 'absolute',
     right: 16,

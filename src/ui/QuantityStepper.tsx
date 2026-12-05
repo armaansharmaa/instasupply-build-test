@@ -27,7 +27,7 @@ export function QuantityStepper({
           accessibilityRole="button"
           accessibilityLabel={`Add ${name}`}
           onPress={() => change(1)}
-          style={styles.stepButton}
+          style={({ pressed }) => [styles.stepButton, pressed && styles.pressed]}
         >
           <Text variant="small">Add +</Text>
         </Pressable>
@@ -37,7 +37,7 @@ export function QuantityStepper({
             accessibilityRole="button"
             accessibilityLabel={`Remove one ${name}`}
             onPress={() => change(quantity - 1)}
-            style={styles.stepButton}
+            style={({ pressed }) => [styles.stepButton, pressed && styles.pressed]}
           >
             <Text variant="lead">−</Text>
           </Pressable>
@@ -49,7 +49,7 @@ export function QuantityStepper({
             accessibilityLabel={`Add one ${name}`}
             disabled={quantity >= 99}
             onPress={() => change(quantity + 1)}
-            style={styles.stepButton}
+            style={({ pressed }) => [styles.stepButton, pressed && styles.pressed]}
           >
             <Text variant="lead">+</Text>
           </Pressable>
@@ -69,6 +69,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'white',
     overflow: 'hidden',
   },
+  pressed: { opacity: 0.55 },
   stepButton: {
     minHeight: 44,
     minWidth: 44,

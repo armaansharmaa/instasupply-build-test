@@ -5,6 +5,7 @@ import { OtpError, requestChallenge, verifyChallenge } from '../../src/features/
 import { useAuth } from '../../src/features/auth/AuthContext';
 import { useChallenge } from '../../src/features/auth/challengeStore';
 import { signOut } from '../../src/features/auth/signOut';
+import { SignOutSheet } from '../../src/features/auth/SignOutSheet';
 import { Button } from '../../src/ui/Button';
 import { OtpInput } from '../../src/ui/OtpInput';
 import { Screen } from '../../src/ui/Screen';
@@ -17,6 +18,8 @@ export default function Verify() {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [remaining, setRemaining] = useState(challenge ? 30 : 0);
   const started = useRef(false);
   const busy = useRef(false);
@@ -84,7 +87,7 @@ export default function Verify() {
         <View style={styles.iconContainer}>
           <MessageCircle color={theme.colors.green[700]} size={28} />
         </View>
-        <View style={{ gap: 10 }}>
+        <View style={{ gap: 8 }}>
           <Text variant="title">Check your phone.</Text>
           <Text style={{ color: theme.colors.muted }}>
             {challenge
@@ -115,14 +118,28 @@ export default function Verify() {
         />
       </View>
       <View style={styles.footer}>
-        <Button title="Sign out" variant="secondary" onPress={() => void signOut()} />
+        <Button title="Sign out" variant="secondary" onPress={() => setConfirmingSignOut(true)} />
+        <SignOutSheet
+          open={confirmingSignOut}
+          loading={signingOut}
+          onClose={() => setConfirmingSignOut(false)}
+          onConfirm={() => {
+            setSigningOut(true);
+            void signOut()
+              .catch(() => {
+                setConfirmingSignOut(false);
+                setError('Could not sign out. Please try again.');
+              })
+              .finally(() => setSigningOut(false));
+          }}
+        />
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { marginTop: 42, gap: 20 },
+  header: { marginTop: 40, gap: 20 },
   iconContainer: {
     width: 60,
     height: 60,

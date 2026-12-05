@@ -29,6 +29,7 @@ import {
   Banner,
   Button,
   Card,
+  Checkbox,
   OfflineBanner,
   Screen,
   Sheet,
@@ -132,7 +133,7 @@ export default function DeliveryScreen() {
         accessibilityRole="button"
         accessibilityLabel="Back to deliveries"
         onPress={() => router.back()}
-        style={styles.back}
+        style={({ pressed }) => [styles.back, pressed && styles.pressed]}
       >
         <Text variant="lead">‹ Deliveries</Text>
       </Pressable>
@@ -198,7 +199,7 @@ export default function DeliveryScreen() {
               }}
             />
           </Card>
-          <ItemsCard delivery={delivery} />
+          <ItemsCard key={delivery.id} delivery={delivery} />
           {delivery.notes && (
             <Card>
               <Text variant="lead">Notes</Text>
@@ -266,28 +267,27 @@ export default function DeliveryScreen() {
 }
 function ItemsCard({ delivery }: { delivery: Delivery }) {
   const [checked, setChecked] = useState<Set<number>>(new Set());
+  const items = deliveryItems(delivery.items_summary);
   return (
     <Card>
       <Text variant="lead">Items for {delivery.customer_first_name}</Text>
-      {deliveryItems(delivery.items_summary).map((item, index) => (
-        <Pressable
+      <Text variant="small" style={styles.muted}>
+        {checked.size} of {items.length} loaded
+      </Text>
+      {items.map((item, index) => (
+        <Checkbox
           key={`${index}-${item.name}`}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: checked.has(index) }}
-          onPress={() =>
+          label={`${item.quantity} × ${item.name}`}
+          checked={checked.has(index)}
+          onChange={() => {
             setChecked((old) => {
               const next = new Set(old);
               if (next.has(index)) next.delete(index);
               else next.add(index);
               return next;
-            })
-          }
-          style={styles.item}
-        >
-          <Text>
-            {checked.has(index) ? '☑' : '☐'} {item.quantity} × {item.name}
-          </Text>
-        </Pressable>
+            });
+          }}
+        />
       ))}
     </Card>
   );
@@ -299,5 +299,5 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   muted: { color: theme.colors.muted },
   cancelled: { opacity: 0.6 },
-  item: { minHeight: 44, justifyContent: 'center' },
+  pressed: { opacity: 0.65 },
 });

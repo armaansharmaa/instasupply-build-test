@@ -11,13 +11,22 @@ import { theme } from './theme';
 
 type Props = {
   title: string;
+  amount?: string;
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'destructive';
   loading?: boolean;
   disabled?: boolean;
   style?: ViewStyle;
 };
-export function Button({ title, onPress, variant = 'primary', loading, disabled, style }: Props) {
+export function Button({
+  title,
+  amount,
+  onPress,
+  variant = 'primary',
+  loading,
+  disabled,
+  style,
+}: Props) {
   const scale = useSharedValue(1);
   const reduced = useReducedMotion();
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
@@ -32,7 +41,7 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled,
     <Animated.View style={[animatedStyle, style]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={title}
+        accessibilityLabel={amount ? `${title} ${amount}` : title}
         accessibilityState={{ disabled: !!disabled || !!loading, busy: !!loading }}
         disabled={disabled || loading}
         onPressIn={() => {
@@ -52,6 +61,12 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled,
         ) : (
           <Text variant="lead" style={{ color, fontSize: 15 }}>
             {title}
+            {amount && (
+              <Text variant="mono" style={{ color }}>
+                {' '}
+                {amount}
+              </Text>
+            )}
           </Text>
         )}
       </Pressable>

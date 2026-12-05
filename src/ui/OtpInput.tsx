@@ -38,7 +38,9 @@ export function OtpInput({
   return (
     <View>
       <Pressable
+        accessibilityRole="button"
         accessibilityLabel="Six digit verification code"
+        style={({ pressed }) => pressed && styles.pressed}
         onPress={() => ref.current?.focus()}
       >
         <Animated.View style={[styles.row, animated]}>
@@ -74,6 +76,7 @@ export function OtpInput({
   );
 }
 const styles = StyleSheet.create({
+  pressed: { opacity: 0.65 },
   row: { flexDirection: 'row', gap: 8 },
   cell: {
     flex: 1,

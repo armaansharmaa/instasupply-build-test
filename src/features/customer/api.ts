@@ -98,7 +98,7 @@ export async function fetchOrder(id: string) {
 export async function fetchOrders() {
   const { data, error } = await supabase
     .from('orders')
-    .select('*, order_items(quantity)')
+    .select('*, order_items(quantity), deliveries(status, assigned_at, picked_up_at, delivered_at)')
     .order('created_at', { ascending: false });
   if (error) throw error;
   return data;

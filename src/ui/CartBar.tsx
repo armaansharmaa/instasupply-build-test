@@ -25,7 +25,7 @@ export function CartBar({
         accessibilityRole="button"
         accessibilityLabel={`View cart, ${count} items, ${money(total)}`}
         onPress={onPress}
-        style={styles.cart}
+        style={({ pressed }) => [styles.cart, pressed && styles.pressed]}
       >
         <Text variant="lead" style={styles.summary}>
           {count} {count === 1 ? 'item' : 'items'} ·{' '}
@@ -42,6 +42,7 @@ export function CartBar({
 }
 
 const styles = StyleSheet.create({
+  pressed: { opacity: 0.75 },
   summary: { color: 'white', flex: 1, fontSize: 14 },
   amount: { color: 'white', fontSize: 14 },
   action: { color: 'white' },
@@ -50,7 +51,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.ink,
     borderRadius: 999,
     minHeight: 60,
-    paddingHorizontal: 22,
+    paddingHorizontal: 24,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,

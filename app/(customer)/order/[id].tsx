@@ -11,8 +11,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useStripe } from '@stripe/stripe-react-native';
 import * as Haptics from 'expo-haptics';
-import { ArrowLeft, CheckCircle2 } from 'lucide-react-native';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import { ArrowLeft } from 'lucide-react-native';
 import { useCart } from '../../../src/features/cart/store';
 import { TrackingMap } from '../../../src/features/tracking/TrackingMap';
 import {
@@ -55,7 +54,6 @@ export default function OrderDetail() {
   }>();
   const router = useRouter();
   const stripe = useStripe();
-  const reduced = useReducedMotion();
   const [live, setLive] = useState(false);
   const [error, setError] = useState(
     paymentError === '1' ? 'Payment could not be completed. You can try again below.' : '',
@@ -220,7 +218,11 @@ export default function OrderDetail() {
         accessibilityRole="button"
         accessibilityLabel="Go back"
         onPress={() => router.back()}
-        style={[styles.backButton, delivery && styles.backOverlay]}
+        style={({ pressed }) => [
+          styles.backButton,
+          delivery && styles.backOverlay,
+          pressed && styles.pressed,
+        ]}
       >
         <ArrowLeft />
       </Pressable>
@@ -234,13 +236,18 @@ export default function OrderDetail() {
         </>
       ) : (
         <>
-          {delivery?.status === 'picked_up' && (
+          <View style={styles.orderStatus}>
+            <OrderStatus order={order} delivery={delivery} />
             <TrackingStatus
-              location={tracking.location}
-              live={tracking.live}
-              dropoff={{ latitude: delivery.dropoff_lat, longitude: delivery.dropoff_lng }}
+              location={delivery?.status === 'picked_up' ? tracking.location : null}
+              live={delivery?.status === 'picked_up' ? tracking.live : live}
+              dropoff={
+                delivery
+                  ? { latitude: delivery.dropoff_lat, longitude: delivery.dropoff_lng }
+                  : null
+              }
             />
-          )}
+          </View>
           {error ? <Banner message={error} /> : null}
           {waiting && order.payment_status === 'unpaid' && (
             <Card>
@@ -253,20 +260,11 @@ export default function OrderDetail() {
               </Text>
             </Card>
           )}
-          {order.payment_status === 'paid' && (
-            <Animated.View
-              entering={reduced ? undefined : FadeIn.duration(250)}
-              style={styles.paymentConfirmedRow}
-            >
-              <CheckCircle2 color={theme.colors.green[700]} />
-              <Text style={{ color: theme.colors.green[700] }}>Payment confirmed</Text>
-            </Animated.View>
-          )}
           {refundCopy && <Banner message={refundCopy} />}
-          <OrderStatus order={order} delivery={delivery} live={live} />
           {order.status === 'pending_payment' && order.payment_status === 'unpaid' && !waiting && (
             <Button
-              title={`Complete payment · ${money(order.total_cents)}`}
+              title="Complete payment ·"
+              amount={money(order.total_cents)}
               loading={busy}
               onPress={() => void completePayment()}
             />
@@ -285,9 +283,14 @@ export default function OrderDetail() {
           <Sheet open={sheet} onClose={() => setSheet(false)}>
             <Text variant="heading">Cancel this order?</Text>
             <Text>
-              {order.payment_status === 'unpaid'
-                ? 'Your payment will be cancelled and you will not be charged.'
-                : `Full refund of ${money(order.total_cents)} to your card.`}
+              {order.payment_status === 'unpaid' ? (
+                'Your payment will be cancelled and you will not be charged.'
+              ) : (
+                <>
+                  Full refund of <Text variant="mono">{money(order.total_cents)}</Text> to your
+                  card.
+                </>
+              )}
             </Text>
             <Button
               title="Yes, cancel order"
@@ -315,15 +318,22 @@ function TrackingStatus({
 }: {
   location: DriverLocation | null;
   live: boolean;
-  dropoff: { latitude: number; longitude: number };
+  dropoff: { latitude: number; longitude: number } | null;
 }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  if (!location)
-    return <Text variant="small">{live ? 'Waiting for driver location…' : 'Reconnecting…'}</Text>;
+  if (!location || !dropoff)
+    return (
+      <View style={styles.liveRow}>
+        {live && <PulseDot color={theme.colors.green[500]} />}
+        <Text variant="small" style={live ? styles.liveText : styles.muted}>
+          {live ? 'Live' : 'Reconnecting…'}
+        </Text>
+      </View>
+    );
   const seconds = Math.max(0, Math.floor((now - Date.parse(location.recorded_at)) / 1000));
   const age = seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min`;
   const radians = (degrees: number) => (degrees * Math.PI) / 180;
@@ -336,24 +346,18 @@ function TrackingStatus({
   const minutes = Math.max(1, Math.ceil(distance / Math.max(location.speed_mps ?? 0, 6) / 60));
   return (
     <View style={styles.orderStatus}>
-      <Text variant="small">
-        {live ? 'Live' : 'Reconnecting…'} · updated {age} ago
-      </Text>
-      <Text variant="mono">{minutes} min approx.</Text>
+      <View style={styles.liveRow}>
+        {live && <PulseDot color={theme.colors.green[500]} />}
+        <Text variant="small" style={live ? styles.liveText : styles.muted}>
+          {live ? 'Live' : 'Reconnecting…'} · updated {age} ago · {minutes} min approx.
+        </Text>
+      </View>
       {seconds > 60 && <Banner message={`Driver’s signal is weak — last seen ${age} ago`} />}
     </View>
   );
 }
 
-function OrderStatus({
-  order,
-  delivery,
-  live,
-}: {
-  order: Order;
-  delivery: Delivery | null | undefined;
-  live: boolean;
-}) {
+function OrderStatus({ order, delivery }: { order: Order; delivery: Delivery | null | undefined }) {
   const headline =
     order.status === 'cancelled'
       ? 'Order cancelled'
@@ -370,25 +374,17 @@ function OrderStatus({
               : 'Payment pending';
   return (
     <View style={styles.orderStatus}>
-      <Text variant="mono">{order.short_code}</Text>
       <View style={styles.headlineRow}>
         <Text variant="heading">{headline}</Text>
         {headline === 'Finding a driver…' && <PulseDot color={theme.colors.amber} />}
       </View>
-      <View style={styles.liveRow}>
-        {live && <PulseDot color={theme.colors.green[500]} />}
-        <Text
-          variant="small"
-          style={{ color: live ? theme.colors.green[700] : theme.colors.muted }}
-        >
-          {live ? 'Live' : 'Reconnecting…'}
-        </Text>
+      <View style={styles.metaRow}>
+        <Text variant="mono">{order.short_code}</Text>
+        <Text style={styles.muted}>·</Text>
+        <StatusPill
+          status={order.status === 'cancelled' ? 'cancelled' : (delivery?.status ?? order.status)}
+        />
       </View>
-      <StatusPill
-        status={
-          order.status === 'cancelled' ? order.payment_status : (delivery?.status ?? order.status)
-        }
-      />
     </View>
   );
 }
@@ -460,7 +456,13 @@ function ReceiptCard({ order }: { order: Order }) {
 
 const styles = StyleSheet.create({
   backButton: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  mapTop: { marginHorizontal: -24, marginTop: -24 },
+  mapTop: {
+    marginHorizontal: -20,
+    marginTop: -20,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+    overflow: 'hidden',
+  },
   backOverlay: {
     position: 'absolute',
     top: 16,
@@ -472,10 +474,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     elevation: 3,
   },
-  paymentConfirmedRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  pressed: { opacity: 0.65 },
+  liveText: { color: theme.colors.green[700] },
+  muted: { color: theme.colors.muted },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   orderStatus: { gap: 8 },
   headlineRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  liveRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  liveRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   itemRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   receiptRow: { flexDirection: 'row', justifyContent: 'space-between' },
 });

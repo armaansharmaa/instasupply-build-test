@@ -72,7 +72,9 @@ export default function DeliveriesScreen() {
               value={online}
               disabled={state.toggle.isPending || !state.data}
               onValueChange={(value) => state.toggle.mutate(value)}
-              trackColor={{ true: theme.colors.green[500] }}
+              trackColor={{ true: theme.colors.green[500], false: theme.colors.line }}
+              thumbColor={theme.colors.white}
+              ios_backgroundColor={theme.colors.line}
             />
           </View>
         </Card>
@@ -122,6 +124,7 @@ function DeliveryCard({ delivery, isNew }: { delivery: Delivery; isNew: boolean 
         accessibilityRole="button"
         accessibilityLabel={`Delivery for ${delivery.customer_first_name}, ${delivery.dropoff_address}`}
         onPress={() => router.push(`/(driver)/delivery/${delivery.id}` as Href)}
+        style={({ pressed }) => pressed && styles.pressed}
       >
         <Card style={delivery.status === 'cancelled' ? styles.cancelled : undefined}>
           <View style={styles.row}>
@@ -149,11 +152,11 @@ function DeliveryCard({ delivery, isNew }: { delivery: Delivery; isNew: boolean 
 }
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.colors.surface },
-  content: { padding: 24, gap: 16, paddingBottom: 40 },
+  content: { padding: 20, gap: 16, paddingBottom: 40 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },
-  live: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  live: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   online: {
     borderWidth: 1,
     borderColor: theme.colors.green[300],
@@ -163,12 +166,13 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   cancelled: { opacity: 0.65 },
+  pressed: { opacity: 0.7 },
   muted: { color: theme.colors.muted },
   new: {
     color: theme.colors.green[700],
     backgroundColor: theme.colors.green[50],
     paddingHorizontal: 8,
-    paddingVertical: 5,
+    paddingVertical: 4,
     borderRadius: 999,
   },
 });

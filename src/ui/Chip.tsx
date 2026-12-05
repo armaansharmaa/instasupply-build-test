@@ -17,7 +17,7 @@ export function Chip({
       accessibilityLabel={title}
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[styles.chip, selected && styles.selected]}
+      style={({ pressed }) => [styles.chip, selected && styles.selected, pressed && styles.pressed]}
     >
       <Text variant="small" style={selected ? styles.selectedLabel : styles.label}>
         {title}
@@ -27,12 +27,13 @@ export function Chip({
 }
 
 const styles = StyleSheet.create({
+  pressed: { opacity: 0.65 },
   selected: { backgroundColor: theme.colors.ink },
   label: { color: theme.colors.ink },
   selectedLabel: { color: 'white' },
   chip: {
     minHeight: 44,
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
     borderRadius: 999,
     backgroundColor: theme.colors.chip,
     alignItems: 'center',

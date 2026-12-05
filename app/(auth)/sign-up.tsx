@@ -15,7 +15,7 @@ export default function SignUp() {
         accessibilityRole="button"
         accessibilityLabel="Go back"
         onPress={() => router.back()}
-        style={styles.backButton}
+        style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
       >
         <ArrowLeft color={theme.colors.ink} />
       </Pressable>
@@ -30,12 +30,16 @@ export default function SignUp() {
         <Text variant="small" style={styles.driverHint}>
           Drivers are onboarded by InstaSupply.
         </Text>
-        <Text style={styles.footerText}>
-          Already have an account?{' '}
-          <Text onPress={() => router.push('/(auth)/sign-in' as Href)} style={styles.footerLink}>
-            Sign in
-          </Text>
-        </Text>
+        <View style={styles.footerRow}>
+          <Text style={styles.footerText}>Already have an account?</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/(auth)/sign-in' as Href)}
+            style={({ pressed }) => [styles.footerButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.footerLink}>Sign in</Text>
+          </Pressable>
+        </View>
       </View>
     </Screen>
   );
@@ -111,12 +115,27 @@ function SignUpForm() {
 }
 
 const styles = StyleSheet.create({
-  backButton: { alignSelf: 'flex-start', padding: 8, marginLeft: -8 },
-  header: { marginTop: 32, gap: 10 },
-  form: { gap: 18, marginTop: 30 },
-  passwordHint: { color: theme.colors.muted, marginTop: -10 },
+  pressed: { opacity: 0.65 },
+  backButton: {
+    alignSelf: 'flex-start',
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center',
+    padding: 8,
+    marginLeft: -8,
+  },
+  header: { marginTop: 32, gap: 8 },
+  form: { gap: 20, marginTop: 32 },
+  passwordHint: { color: theme.colors.muted, marginTop: -8 },
   footer: { flex: 1, justifyContent: 'flex-end', paddingTop: 32, gap: 12 },
   driverHint: { textAlign: 'center', color: theme.colors.muted },
+  footerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+  },
+  footerButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   footerText: { textAlign: 'center', color: theme.colors.muted },
   footerLink: { color: theme.colors.green[700], fontFamily: theme.fonts.bold },
 });
