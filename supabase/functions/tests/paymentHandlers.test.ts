@@ -415,3 +415,25 @@ Deno.test('a refund interrupted after the database commit is retried', async () 
   assertEquals((await h(req({ order_id: oid }))).status, 200);
   assertEquals(f.counts().refunds, 1);
 });
+
+Deno.test('webhook rejects oversized streamed bodies before verification', async () => {
+  const { deps } = fake();
+  let verified = false;
+  deps.verifyEvent = () => {
+    verified = true;
+    throw new Error('unexpected');
+  };
+  const response = await webhookHandler(deps)(
+    new Request('http://localhost', {
+      method: 'POST',
+      body: new ReadableStream({
+        start(controller) {
+          controller.enqueue(new Uint8Array(262145));
+          controller.close();
+        },
+      }),
+    }),
+  );
+  assertEquals(response.status, 400);
+  assertEquals(verified, false);
+});

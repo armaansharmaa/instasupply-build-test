@@ -117,7 +117,27 @@ export function notifyDriverHandler(deps: NotifyDeps, secret: string) {
     if (req.method !== 'POST') return reply(405, { error: 'method_not_allowed' });
     let body: { outbox_id?: unknown; drain?: unknown };
     try {
-      body = await req.json();
+      if (!req.body || Number(req.headers.get('content-length')) > 2048) throw new Error();
+      const reader = req.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let size = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.length;
+        if (size > 2048) {
+          await reader.cancel();
+          throw new Error();
+        }
+        chunks.push(value);
+      }
+      const bytes = new Uint8Array(size);
+      let offset = 0;
+      for (const chunk of chunks) {
+        bytes.set(chunk, offset);
+        offset += chunk.length;
+      }
+      body = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
     } catch {
       return reply(400, { error: 'invalid_body' });
     }

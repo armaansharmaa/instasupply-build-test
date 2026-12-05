@@ -78,8 +78,8 @@ const pricingCodes = new Set([
   'total_too_low',
 ]);
 
-async function body(req: Request): Promise<unknown> {
-  if (!req.body || Number(req.headers.get('content-length')) > 8192) {
+async function readBody(req: Request, limit: number): Promise<string> {
+  if (!req.body || Number(req.headers.get('content-length')) > limit) {
     throw new HttpError(400, 'invalid_body');
   }
   const reader = req.body.getReader();
@@ -89,7 +89,7 @@ async function body(req: Request): Promise<unknown> {
     const { done, value } = await reader.read();
     if (done) break;
     length += value.length;
-    if (length > 8192) {
+    if (length > limit) {
       await reader.cancel();
       throw new HttpError(400, 'invalid_body');
     }
@@ -102,7 +102,15 @@ async function body(req: Request): Promise<unknown> {
     offset += chunk.length;
   }
   try {
-    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    throw new HttpError(400, 'invalid_body');
+  }
+}
+async function body(req: Request): Promise<unknown> {
+  const text = await readBody(req, 8192);
+  try {
+    return JSON.parse(text);
   } catch {
     throw new HttpError(400, 'invalid_body');
   }
@@ -301,7 +309,10 @@ export function webhookHandler(deps: WebhookDeps) {
     if (early) return early;
     let event: Event;
     try {
-      event = await deps.verifyEvent(await req.text(), req.headers.get('stripe-signature') ?? '');
+      event = await deps.verifyEvent(
+        await readBody(req, 262144),
+        req.headers.get('stripe-signature') ?? '',
+      );
     } catch {
       return json({ error: { code: 'invalid_signature', message: 'invalid_signature' } }, 400);
     }

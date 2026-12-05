@@ -48,7 +48,7 @@ alter table public.driver_locations disable trigger set_updated_at;
 update public.driver_locations set updated_at=clock_timestamp()-interval '2 seconds' where delivery_id='a5000000-0000-4000-8000-000000000001';
 alter table public.driver_locations enable trigger set_updated_at;
 select lives_ok($$select public.upsert_driver_location('a5000000-0000-4000-8000-000000000001',44,-79,null,null,10,now())$$,'fast location accepted');
-select is((select count(*) from private.order_events where to_state='location/implied_speed'),1::bigint,'implied speed audited');
+select is((select count(*) from private.order_events where to_state='location/implied_speed' and order_id='a3000000-0000-4000-8000-000000000001'),1::bigint,'implied speed audited');
 select throws_ok($$select public.upsert_driver_location('a5000000-0000-4000-8000-000000000001',43,-79,null,null,10,now()+interval '31 seconds')$$,'P0001','invalid_location','future recording rejected');
 select lives_ok($$select public.upsert_driver_location('a5000000-0000-4000-8000-000000000001',45,-79,null,null,10,now()-interval '1 second')$$,'out-of-order location ignored');
 select is((select lat from public.driver_locations where delivery_id='a5000000-0000-4000-8000-000000000001'),44::float8,'out-of-order update does not overwrite');

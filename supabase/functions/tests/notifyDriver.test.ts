@@ -132,3 +132,20 @@ Deno.test('receipt failures mark the outbox failed', async () => {
     args: { p_ticket: 't', p_error: 'MessageTooBig' },
   });
 });
+
+Deno.test('rejects oversized streamed internal requests', async () => {
+  const { handler } = fixture();
+  const response = await handler(
+    new Request('http://localhost', {
+      method: 'POST',
+      headers: { 'x-internal-secret': 'test-secret' },
+      body: new ReadableStream({
+        start(controller) {
+          controller.enqueue(new Uint8Array(2049));
+          controller.close();
+        },
+      }),
+    }),
+  );
+  assertEquals(response.status, 400);
+});

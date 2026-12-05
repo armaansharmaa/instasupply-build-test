@@ -12,7 +12,7 @@ Deno.test('shared builder produces byte-identical parameters and keys across cal
       reason: 'requested_by_customer',
       metadata: { order_id: 'order-123' },
     },
-    options: { idempotencyKey: 'refund_order-123_0' },
+    options: { idempotencyKey: 'refund_order-123_0' }, // gitleaks:allow -- deterministic idempotency-key fixture
   });
   assertEquals(JSON.stringify(cancel), JSON.stringify(webhook));
   assertEquals(JSON.stringify(cancel), JSON.stringify(reconcile));
