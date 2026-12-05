@@ -9,15 +9,31 @@ export function useSession() {
   useEffect(() => {
     let mounted = true;
     let received = false;
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, next) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, next) => {
       if (event === 'SIGNED_OUT') useChallenge.getState().clear();
       received = true;
-      if (mounted) { setSession(next); setLoading(false); }
+      if (mounted) {
+        setSession(next);
+        setLoading(false);
+      }
     });
-    void supabase.auth.getSession().then(({ data }) => {
-      if (mounted && !received) { setSession(data.session); setLoading(false); }
-    }).catch(() => { if (mounted && !received) setLoading(false); });
-    return () => { mounted = false; subscription.unsubscribe(); };
+    void supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (mounted && !received) {
+          setSession(data.session);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (mounted && !received) setLoading(false);
+      });
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
   return { session, loading };
 }

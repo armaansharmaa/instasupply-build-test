@@ -13,5 +13,11 @@ const variants: Record<Variant, { fontSize: number; lineHeight: number; fontFami
   mono: { fontSize: 15, lineHeight: 23, fontFamily: theme.fonts.mono },
 };
 export function Text({ variant = 'body', style, ...props }: TextProps & { variant?: Variant }) {
-  return <NativeText maxFontSizeMultiplier={1.3} {...props} style={[{ color: theme.colors.ink }, variants[variant], style]} />;
+  return (
+    <NativeText
+      maxFontSizeMultiplier={1.3}
+      {...props}
+      style={[{ color: theme.colors.ink }, variants[variant], style]}
+    />
+  );
 }

@@ -19,7 +19,9 @@ function getKey(name: string): Promise<Uint8Array> {
   void promise.catch(() => keyPromises.delete(name));
   return promise;
 }
-function secureKey(key: string) { return `secure_${key.replace(/[^a-zA-Z0-9._-]/g, '_')}`; }
+function secureKey(key: string) {
+  return `secure_${key.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+}
 
 export const LargeSecureStore = {
   async getItem(key: string): Promise<string | null> {
@@ -36,7 +38,12 @@ export const LargeSecureStore = {
     const iv = crypto.getRandomValues(new Uint8Array(16));
     const ctr = new aes.ModeOfOperation.ctr(secret, new aes.Counter(iv));
     const encrypted = ctr.encrypt(aes.utils.utf8.toBytes(value));
-    await AsyncStorage.setItem(key, aes.utils.hex.fromBytes(Uint8Array.from([...iv, ...encrypted])));
+    await AsyncStorage.setItem(
+      key,
+      aes.utils.hex.fromBytes(Uint8Array.from([...iv, ...encrypted])),
+    );
   },
-  async removeItem(key: string): Promise<void> { await AsyncStorage.removeItem(key); },
+  async removeItem(key: string): Promise<void> {
+    await AsyncStorage.removeItem(key);
+  },
 };
