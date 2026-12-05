@@ -1,4 +1,12 @@
 import { Stack } from 'expo-router';
+import { DriverDeliveriesProvider } from '../../src/features/driver/DriverDeliveriesProvider';
+import { useNotificationRouting } from '../../src/features/notifications/useNotificationRouting';
 export default function DriverLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  useNotificationRouting();
+
+  return (
+    <DriverDeliveriesProvider>
+      <Stack screenOptions={{ headerShown: false }} />
+    </DriverDeliveriesProvider>
+  );
 }

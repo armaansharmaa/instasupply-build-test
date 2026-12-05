@@ -1,6 +1,6 @@
 import '../src/features/tracking/locationTask';
 import { useEffect } from 'react';
-import { Stack, useRootNavigationState } from 'expo-router';
+import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import {
   useFonts,
@@ -19,7 +19,7 @@ import { env } from '../src/lib/env';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setupNotificationHandler } from '../src/features/notifications/register';
-import { useNotificationRouting } from '../src/features/notifications/useNotificationRouting';
+import { usePushRegistration } from '../src/features/notifications/usePushRegistration';
 import { useSession } from '../src/features/auth/useSession';
 import { useSessionStatus } from '../src/features/auth/useSessionStatus';
 import { AuthContext } from '../src/features/auth/AuthContext';
@@ -42,11 +42,10 @@ function Gate() {
   });
   const { session, loading } = useSession();
   const statusQuery = useSessionStatus(session);
-  const navigationState = useRootNavigationState();
   const waiting = (!fontsLoaded && !fontError) || loading || (!!session && statusQuery.isPending);
   const status = statusQuery.data ?? null;
-  useNotificationRouting(
-    !!navigationState?.key && !!session && !!status?.verified && status.role === 'driver',
+  const pushPrimer = usePushRegistration(
+    session && status?.verified && status.role === 'driver' ? session.user.id : undefined,
   );
   useEffect(() => {
     if (!waiting) void SplashScreen.hideAsync();
@@ -87,6 +86,7 @@ function Gate() {
           <Stack.Screen name="(driver)" />
         </Stack.Protected>
       </Stack>
+      {pushPrimer}
     </AuthContext.Provider>
   );
 }

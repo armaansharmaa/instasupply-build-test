@@ -297,9 +297,11 @@ function OrderStatus({
       : order.status === 'delivered' || delivery?.status === 'delivered'
         ? 'Delivered'
         : delivery?.status === 'picked_up'
-          ? 'Driver is on the way'
+          ? `${delivery.driver_first_name ?? 'Driver'} is on the way`
           : delivery?.status === 'assigned'
-            ? 'Driver assigned'
+            ? delivery.driver_first_name
+              ? `Driver assigned: ${delivery.driver_first_name}`
+              : 'Driver assigned'
             : order.payment_status === 'paid'
               ? 'Finding a driver…'
               : 'Payment pending';
@@ -341,7 +343,12 @@ function OrderProgressCard({
       <Timeline
         steps={[
           { label: 'Paid', date: order.paid_at },
-          { label: 'Driver assigned', date: delivery?.assigned_at ?? null },
+          {
+            label: delivery?.driver_first_name
+              ? `Driver assigned: ${delivery.driver_first_name}`
+              : 'Driver assigned',
+            date: delivery?.assigned_at ?? null,
+          },
           { label: 'Picked up', date: delivery?.picked_up_at ?? null },
           { label: 'Delivered', date: delivery?.delivered_at ?? order.delivered_at },
         ]}

@@ -31,7 +31,10 @@ export async function registerForPush(): Promise<{
   expoToken: string | null;
   deviceToken: Notifications.DevicePushToken | null;
 }> {
-  const result = { expoToken: null as string | null, deviceToken: null as Notifications.DevicePushToken | null };
+  const result = {
+    expoToken: null as string | null,
+    deviceToken: null as Notifications.DevicePushToken | null,
+  };
   if (Platform.OS !== 'ios' && Platform.OS !== 'android') return result;
 
   try {
@@ -53,10 +56,11 @@ export async function registerForPush(): Promise<{
       return result;
     }
     result.deviceToken = await Notifications.getDevicePushTokenAsync();
-    result.expoToken = (await Notifications.getExpoPushTokenAsync({ projectId, devicePushToken: result.deviceToken })).data;
-    console.log('[push] expo token:', result.expoToken);
-  } catch (error) {
-    console.warn('[push] registration failed:', error);
+    result.expoToken = (
+      await Notifications.getExpoPushTokenAsync({ projectId, devicePushToken: result.deviceToken })
+    ).data;
+  } catch {
+    console.warn('[push] registration failed');
   }
   return result;
 }

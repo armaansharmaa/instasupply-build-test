@@ -17,3 +17,5 @@ export { Screen } from './Screen';
 export { Text } from './Text';
 export { TextField } from './TextField';
 export { theme } from './theme';
+
+export { SwipeToConfirm } from './SwipeToConfirm';
