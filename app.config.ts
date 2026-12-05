@@ -1,0 +1,91 @@
+/// <reference types="node" />
+import { existsSync } from 'node:fs';
+import type { ConfigContext, ExpoConfig } from 'expo/config';
+
+const BRAND_GREEN = '#1E9E5A';
+const PACKAGE_ID = 'ca.instasupply.buildtest';
+
+// Git-ignored; on EAS it comes from a file environment variable.
+const googleServicesFile = process.env.GOOGLE_SERVICES_JSON ?? './google-services.json';
+
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...config,
+  name: 'InstaSupply',
+  slug: 'instasupply-build-test',
+  version: '1.0.0',
+  orientation: 'portrait',
+  icon: './assets/images/icon.png',
+  scheme: 'instasupply',
+  userInterfaceStyle: 'light',
+  ios: {
+    bundleIdentifier: PACKAGE_ID,
+    supportsTablet: false,
+    icon: './assets/expo.icon',
+    infoPlist: {
+      ITSAppUsesNonExemptEncryption: false,
+    },
+  },
+  android: {
+    package: PACKAGE_ID,
+    adaptiveIcon: {
+      backgroundColor: '#FFFFFF',
+      foregroundImage: './assets/images/android-icon-foreground.png',
+      backgroundImage: './assets/images/android-icon-background.png',
+      monochromeImage: './assets/images/android-icon-monochrome.png',
+    },
+    predictiveBackGestureEnabled: false,
+    permissions: ['android.permission.POST_NOTIFICATIONS'],
+    // Prebuild fails on a missing file, so a fresh clone still builds (without push).
+    ...(existsSync(googleServicesFile) ? { googleServicesFile } : {}),
+  },
+  plugins: [
+    'expo-router',
+    'expo-dev-client',
+    [
+      'expo-splash-screen',
+      {
+        backgroundColor: '#FFFFFF',
+        image: './assets/images/splash-icon.png',
+        imageWidth: 76,
+      },
+    ],
+    'expo-secure-store',
+    'expo-image',
+    // stripe-react-native resolves the Stripe iOS SDK through SwiftPM, which needs dynamic frameworks.
+    ['expo-build-properties', { ios: { useFrameworks: 'dynamic' } }],
+    // No Apple Pay (needs a paid Apple account), so no merchant entitlement.
+    ['@stripe/stripe-react-native', { merchantIdentifier: [], enableGooglePay: false }],
+    [
+      'expo-notifications',
+      {
+        icon: './assets/images/android-icon-monochrome.png',
+        color: BRAND_GREEN,
+        defaultChannel: 'deliveries',
+        enableBackgroundRemoteNotifications: true,
+      },
+    ],
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission:
+          'InstaSupply uses your location to show customers where their delivery is.',
+        locationAlwaysAndWhenInUsePermission:
+          'While you have a delivery on the way, InstaSupply shares your location with the customer, even when the app is in the background.',
+        isIosBackgroundLocationEnabled: true,
+        isAndroidBackgroundLocationEnabled: true,
+        isAndroidForegroundServiceEnabled: true,
+      },
+    ],
+    // Apple Maps on iOS needs no key; Google Maps on Android uses a key restricted to package + SHA-1.
+    ['react-native-maps', { androidGoogleMapsApiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY }],
+  ],
+  experiments: {
+    typedRoutes: true,
+    reactCompiler: true,
+  },
+  extra: {
+    eas: {
+      projectId: process.env.EAS_PROJECT_ID,
+    },
+  },
+});
