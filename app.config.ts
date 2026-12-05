@@ -21,10 +21,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   icon: './assets/images/icon.png',
   scheme: 'instasupply',
   userInterfaceStyle: 'light',
+  web: { favicon: './assets/images/favicon.png' },
   ios: {
     bundleIdentifier: PACKAGE_ID,
     supportsTablet: false,
-    icon: './assets/expo.icon',
+    icon: './assets/images/icon.png',
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
     },
@@ -32,7 +33,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: PACKAGE_ID,
     adaptiveIcon: {
-      backgroundColor: '#FFFFFF',
+      backgroundColor: '#0A0A0A',
       foregroundImage: './assets/images/android-icon-foreground.png',
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
@@ -48,7 +49,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-splash-screen',
       {
-        backgroundColor: '#FFFFFF',
+        backgroundColor: '#0A0A0A',
         image: './assets/images/splash-icon.png',
         imageWidth: 76,
       },
@@ -62,7 +63,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-notifications',
       {
-        icon: './assets/images/android-icon-monochrome.png',
+        icon: './assets/images/notification-icon.png',
         color: BRAND_GREEN,
         defaultChannel: 'deliveries',
         enableBackgroundRemoteNotifications: true,
