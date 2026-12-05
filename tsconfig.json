@@ -20,6 +20,7 @@
   "exclude": [
     "node_modules",
     "supabase/functions",
-    "scripts/seed-users.ts"
+    "scripts/seed-users.ts",
+    "scripts/simulate-driver.ts"
   ]
 }
