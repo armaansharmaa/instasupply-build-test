@@ -1,14 +1,41 @@
 import '../src/features/tracking/locationTask';
-
+import { useEffect } from 'react';
 import { Stack, useRootNavigationState } from 'expo-router';
-
+import * as SplashScreen from 'expo-splash-screen';
+import { useFonts, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans';
+import { SpaceMono_400Regular } from '@expo-google-fonts/space-mono';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setupNotificationHandler } from '../src/features/notifications/register';
 import { useNotificationRouting } from '../src/features/notifications/useNotificationRouting';
+import { useSession } from '../src/features/auth/useSession';
+import { useSessionStatus } from '../src/features/auth/useSessionStatus';
+import { AuthContext } from '../src/features/auth/AuthContext';
+import { signOut } from '../src/features/auth/signOut';
+import { queryClient } from '../src/lib/queryClient';
+import { Screen } from '../src/ui/Screen';
+import { Text } from '../src/ui/Text';
+import { Button } from '../src/ui/Button';
 
+void SplashScreen.preventAutoHideAsync();
 setupNotificationHandler();
-
-export default function RootLayout() {
+function Gate() {
+  const [fontsLoaded, fontError] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold, SpaceMono_400Regular });
+  const { session, loading } = useSession();
+  const statusQuery = useSessionStatus(session);
   const navigationState = useRootNavigationState();
-  useNotificationRouting(!!navigationState?.key);
-  return <Stack />;
+  const waiting = (!fontsLoaded && !fontError) || loading || (!!session && statusQuery.isPending);
+  const status = statusQuery.data ?? null;
+  useNotificationRouting(!!navigationState?.key && !!session && !!status?.verified && status.role === 'driver');
+  useEffect(() => { if (!waiting) void SplashScreen.hideAsync(); }, [waiting]);
+  if (waiting) return null;
+  if (session && (statusQuery.isError || !status)) return <Screen contentStyle={{ justifyContent: 'center', gap: 16 }}><Text variant="title">We couldn’t load your account.</Text><Text>Check your connection and try again.</Text><Button title="Try again" onPress={() => void statusQuery.refetch()} /><Button variant="secondary" title="Sign out" onPress={() => void signOut()} /></Screen>;
+  const verified = !!session && !!status?.verified;
+  return <AuthContext.Provider value={{ session, status, refresh: statusQuery.refetch }}><Stack screenOptions={{ headerShown: false }}>
+    <Stack.Protected guard={!verified}><Stack.Screen name="(auth)" /></Stack.Protected>
+    <Stack.Protected guard={verified && status?.role === 'customer'}><Stack.Screen name="(customer)" /></Stack.Protected>
+    <Stack.Protected guard={verified && status?.role === 'driver'}><Stack.Screen name="(driver)" /></Stack.Protected>
+  </Stack></AuthContext.Provider>;
 }
+export default function RootLayout() { return <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaProvider><QueryClientProvider client={queryClient}><Gate /></QueryClientProvider></SafeAreaProvider></GestureHandlerRootView>; }

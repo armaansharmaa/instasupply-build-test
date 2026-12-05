@@ -13,7 +13,7 @@ export function useNotificationRouting(ready: boolean) {
   const flush = useCallback(() => {
     if (!readyRef.current) return;
     for (const id of pending.current.splice(0)) {
-      router.push(`/delivery/${id}` as Href);
+      router.push(`/(driver)/delivery/${id}` as Href);
     }
   }, []);
 
