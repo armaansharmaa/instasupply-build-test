@@ -2,6 +2,9 @@ import { useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import * as Location from 'expo-location';
 
+// Only these messages are shown as-is; native location errors get a friendly fallback.
+class AddressError extends Error {}
+
 export function useDeliveryAddress(locked: boolean, setError: (message: string) => void) {
   const addressVersion = useRef(0);
   const pendingAddress = useRef<string | null>(null);
@@ -19,7 +22,7 @@ export function useDeliveryAddress(locked: boolean, setError: (message: string) 
     try {
       const permission = await Location.requestForegroundPermissionsAsync();
       if (!permission.granted)
-        throw new Error('Location permission was denied. Enter your address instead.');
+        throw new AddressError('Location permission was denied. Enter your address instead.');
       const position = await Location.getCurrentPositionAsync({});
       const result = await Location.reverseGeocodeAsync(position.coords);
       const place = result[0];
@@ -29,7 +32,7 @@ export function useDeliveryAddress(locked: boolean, setError: (message: string) 
           .filter(Boolean)
           .join(' ');
       if (!value || value.length < 5)
-        throw new Error('Could not find your address. Enter it manually.');
+        throw new AddressError('Could not find your address. Enter it manually.');
       if (version !== addressVersion.current) return;
       setAddress(value.slice(0, 200));
       setResolvedAddress(value.slice(0, 200));
@@ -37,9 +40,9 @@ export function useDeliveryAddress(locked: boolean, setError: (message: string) 
     } catch (error) {
       if (version === addressVersion.current) {
         setError(
-          error instanceof Error
+          error instanceof AddressError
             ? error.message
-            : 'Could not get your location. Enter your address instead.',
+            : 'Couldn’t get your location. Enter your address instead.',
         );
       }
     } finally {
@@ -61,13 +64,15 @@ export function useDeliveryAddress(locked: boolean, setError: (message: string) 
       if (Platform.OS === 'android') {
         const permission = await Location.requestForegroundPermissionsAsync();
         if (!permission.granted)
-          throw new Error(
+          throw new AddressError(
             'Location permission is needed to validate an address on Android. Please enable it and try again.',
           );
       }
       const found = (await Location.geocodeAsync(typedAddress))[0];
       if (!found)
-        throw new Error('We couldn’t find that address. Please include the city and postal code.');
+        throw new AddressError(
+          'We couldn’t find that address. Please include the city and postal code.',
+        );
       let displayAddress = typedAddress;
       try {
         const place = (await Location.reverseGeocodeAsync(found))[0];
@@ -86,7 +91,7 @@ export function useDeliveryAddress(locked: boolean, setError: (message: string) 
     } catch (error) {
       if (version === addressVersion.current)
         setError(
-          error instanceof Error
+          error instanceof AddressError
             ? error.message
             : 'Couldn’t validate this address. Check your connection and try again.',
         );
