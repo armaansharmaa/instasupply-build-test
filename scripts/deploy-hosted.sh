@@ -33,7 +33,7 @@ echo "==> Applying migrations and seed (products, depot) to ${ref}"
 supabase db push --remote --include-seed --yes
 
 echo "==> Deploying Edge Functions"
-supabase functions deploy --remote --use-api --yes
+supabase functions deploy --remote --use-api --import-map supabase/functions/deno.json --yes
 
 echo "==> Setting function secrets"
 supabase secrets set --remote --env-file "$env_file" --yes

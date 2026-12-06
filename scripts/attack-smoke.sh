@@ -99,7 +99,7 @@ if [[ -n "$order" && -n "$delivery" ]]; then
   request POST /functions/v1/cancel-order "$CUSTOMER1_TOKEN" "$(jq -nc --arg id "$order" '{order_id:$id}')"; label='cancel after pickup'; result is_code 409
   request POST /rest/v1/rpc/upsert_driver_location "$CUSTOMER1_TOKEN" "$(jq -nc --arg id "$delivery" '{p_delivery:$id,p_lat:43,p_lng:-79,p_heading:null,p_speed:null,p_accuracy:10,p_recorded_at:"2026-01-01T00:00:00Z"}')"; label='customer location spoof'; result bash -c '[[ "$1" -ge 400 && "$1" -lt 500 ]]' _ "$code"
 else
-  label='picked-up customer1 fixture available'; result false
+  skip 'cancel-after-pickup and location checks: no picked-up delivery for customer1 (run scripts/trigger-test-delivery.ts, then scripts/simulate-driver.ts)'
 fi
 driver_not_found() { [[ "$code" -ge 400 && "$code" -lt 500 ]] && jq -e '.message == "not_found"' >/dev/null 2>&1 <<< "$body"; }
 driver_invalid_transition() { [[ "$code" -ge 400 && "$code" -lt 500 ]] && jq -e '.message == "invalid_transition"' >/dev/null 2>&1 <<< "$body"; }
@@ -159,9 +159,13 @@ srv_reset_test_user_password:p_user,p_password
 srv_set_refund_id:p_order,p_refund_id,p_attempt
 RPCS
 # This RPC claims real receipts even with a null limit, so inspect its API visibility instead.
+# Hosted Supabase refuses the OpenAPI description to publishable keys (401/403), which hides it too.
 request GET /rest/v1/ "$CUSTOMER1_TOKEN"
 label='authenticated srv_outbox_pending_receipts hidden'
-hidden_receipts() { [[ "$code" == 200 ]] && jq -e '(.paths | type == "object") and (.paths | has("/rpc/srv_outbox_pending_receipts") | not)' >/dev/null 2>&1 <<< "$body"; }
+hidden_receipts() {
+  [[ "$code" == 401 || "$code" == 403 ]] && return 0
+  [[ "$code" == 200 ]] && jq -e '(.paths | type == "object") and (.paths | has("/rpc/srv_outbox_pending_receipts") | not)' >/dev/null 2>&1 <<< "$body"
+}
 result hidden_receipts
 request POST /functions/v1/otp-challenge "$DRIVER2_TOKEN" '{"purpose":"login"}'
 challenge=$(jq -r '.challenge_id // empty' <<< "$body" 2>/dev/null)

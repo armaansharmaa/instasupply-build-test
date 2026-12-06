@@ -18,8 +18,8 @@ if (!['customer1', 'customer2'].includes(customer)) {
   throw new Error('Customer must be customer1 or customer2');
 }
 let base = Deno.env.get('SUPABASE_URL'),
-  anon = Deno.env.get('SUPABASE_ANON_KEY'),
-  admin = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  anon = Deno.env.get('SUPABASE_PUBLISHABLE_KEY') ?? Deno.env.get('SUPABASE_ANON_KEY'),
+  admin = Deno.env.get('SUPABASE_SECRET_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 if (!remote) {
   const result = await new Deno.Command('supabase', {
     args: ['status', '-o', 'json'],
@@ -43,7 +43,10 @@ const stripeKey = envFile.match(/^STRIPE_SECRET_KEY=(.*)$/m)?.[1].trim();
 if (!stripeKey || !/^(sk|rk)_test_/.test(stripeKey)) {
   throw new Error('Stripe test key required');
 }
-const loginFile = await Deno.readTextFile('.test-logins.local.md');
+// seed-users.ts writes the credentials it created; keep hosted and local ones apart.
+const loginFile = await Deno.readTextFile(
+  remote ? '.test-logins.hosted.md' : '.test-logins.local.md',
+);
 const email = `${customer}@instasupply.test`;
 const line = loginFile.split('\n').find((l) => l.includes(`| ${email} |`));
 const password = line?.split('|')[3]?.trim();

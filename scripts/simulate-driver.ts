@@ -1,24 +1,26 @@
 /// <reference lib="deno.ns" />
-// Remote configuration: SUPABASE_URL, SUPABASE_ANON_KEY, TEST_DRIVER_EMAIL,
+// Remote configuration: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, TEST_DRIVER_EMAIL,
 // TEST_DRIVER_PASSWORD and TEST_DRIVER_OTP. Never use a service-role key here.
 let remote = false;
 let driver = 'driver1';
 let deliveryId: string | undefined;
+let deliverOnArrival = false;
 for (let i = 0; i < Deno.args.length; i++) {
   const arg = Deno.args[i];
   if (arg === '--remote') remote = true;
+  else if (arg === '--deliver') deliverOnArrival = true;
   else if (arg === '--driver' && Deno.args[i + 1] && !Deno.args[i + 1].startsWith('--'))
     driver = Deno.args[++i];
   else if (arg === '--delivery' && Deno.args[i + 1] && !Deno.args[i + 1].startsWith('--'))
     deliveryId = Deno.args[++i];
   else
     throw new Error(
-      'Usage: deno run -A scripts/simulate-driver.ts [--remote] [--driver driver1|driver2] [--delivery id]',
+      'Usage: deno run -A scripts/simulate-driver.ts [--remote] [--driver driver1|driver2] [--delivery id] [--deliver]',
     );
 }
 if (!['driver1', 'driver2'].includes(driver)) throw new Error('Driver must be driver1 or driver2');
 let base = Deno.env.get('SUPABASE_URL');
-let anon = Deno.env.get('SUPABASE_ANON_KEY');
+let anon = Deno.env.get('SUPABASE_PUBLISHABLE_KEY') ?? Deno.env.get('SUPABASE_ANON_KEY');
 let email = Deno.env.get('TEST_DRIVER_EMAIL');
 let password = Deno.env.get('TEST_DRIVER_PASSWORD');
 let otp = Deno.env.get('TEST_DRIVER_OTP');
@@ -131,3 +133,11 @@ for (let segment = 0; segment < points.length - 1; segment++) {
   }
 }
 console.log('Reached dropoff');
+// Without --deliver the delivery stays picked up, so you can finish it in the app with the slider.
+if (deliverOnArrival) {
+  await request('/rest/v1/rpc/driver_advance_delivery', token, {
+    p_delivery: delivery.id,
+    p_to: 'delivered',
+  });
+  console.log('Marked delivered');
+}
