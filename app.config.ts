@@ -58,7 +58,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-secure-store',
     'expo-image',
     // stripe-react-native resolves the Stripe iOS SDK through SwiftPM, which needs dynamic frameworks.
-    ['expo-build-properties', { ios: { useFrameworks: 'dynamic' } }],
+    // On Android, its bridge references the optional push-provisioning SDK, which isn't shipped,
+    // so R8 must not treat those references as missing classes (Stripe's documented rule).
+    [
+      'expo-build-properties',
+      {
+        ios: { useFrameworks: 'dynamic' },
+        android: { extraProguardRules: '-dontwarn com.stripe.android.pushProvisioning.**' },
+      },
+    ],
     // No Apple Pay (needs a paid Apple account), so no merchant entitlement.
     ['@stripe/stripe-react-native', { merchantIdentifier: [], enableGooglePay: false }],
     [
