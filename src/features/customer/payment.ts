@@ -1,6 +1,5 @@
 import 'react-native-get-random-values';
 import { PaymentSheet } from '@stripe/stripe-react-native';
-import { Platform } from 'react-native';
 import { theme } from '../../ui/theme';
 export function newIdempotencyKey() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -18,7 +17,6 @@ export function paymentSheetParams(secret: string): PaymentSheet.SetupParams {
     appearance: {
       colors: { primary: theme.colors.ink },
       shapes: { borderRadius: 16 },
-      ...(Platform.OS === 'ios' ? { font: { family: theme.fonts.regular } } : {}),
     },
   };
 }
