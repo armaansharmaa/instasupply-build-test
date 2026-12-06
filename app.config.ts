@@ -44,6 +44,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ...(existsSync(googleServicesFile) ? { googleServicesFile } : {}),
   },
   plugins: [
+    './plugins/withoutReleaseLint',
     'expo-router',
     'expo-dev-client',
     [
