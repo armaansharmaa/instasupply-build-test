@@ -58,13 +58,19 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-secure-store',
     'expo-image',
     // stripe-react-native resolves the Stripe iOS SDK through SwiftPM, which needs dynamic frameworks.
-    // On Android, its bridge references the optional push-provisioning SDK, which isn't shipped,
-    // so R8 must not treat those references as missing classes (Stripe's documented rule).
+    // Android release builds skip R8: minifying stripped WorkManager's reflectively loaded Room
+    // database (used by expo-notifications) and crashed the app on launch. The JS bundle and native
+    // libraries dominate the APK size anyway. The -dontwarn rule stays for if minify is re-enabled:
+    // Stripe's bridge references its optional push-provisioning SDK, which isn't shipped.
     [
       'expo-build-properties',
       {
         ios: { useFrameworks: 'dynamic' },
-        android: { extraProguardRules: '-dontwarn com.stripe.android.pushProvisioning.**' },
+        android: {
+          enableMinifyInReleaseBuilds: false,
+          enableShrinkResourcesInReleaseBuilds: false,
+          extraProguardRules: '-dontwarn com.stripe.android.pushProvisioning.**',
+        },
       },
     ],
     // No Apple Pay (needs a paid Apple account), so no merchant entitlement.
