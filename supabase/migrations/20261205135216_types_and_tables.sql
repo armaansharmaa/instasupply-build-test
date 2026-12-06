@@ -59,7 +59,10 @@ begin
   for attempt in 1..1024 loop
     candidate := 'IS-';
     for i in 1..4 loop
-      candidate := candidate || pg_catalog.substr(alphabet, 1 + pg_catalog.floor(pg_catalog.random() * pg_catalog.length(alphabet))::integer, 1);
+      candidate := candidate || pg_catalog.substr(
+        alphabet,
+        1 + pg_catalog.floor(pg_catalog.random() * pg_catalog.length(alphabet))::integer, 1
+      );
     end loop;
     if not exists (select 1 from public.orders where short_code = candidate) then
       return candidate;
@@ -231,7 +234,10 @@ begin
                ('private', 'stripe_events'), ('private', 'order_events'),
                ('private', 'push_outbox'), ('private', 'notification_log'))
   loop
-    execute pg_catalog.format('create trigger set_updated_at before update on %I.%I for each row execute function private.set_updated_at()', t.table_schema, t.table_name);
+    execute pg_catalog.format(
+      'create trigger set_updated_at before update on %I.%I for each row execute function private.set_updated_at()',
+      t.table_schema, t.table_name
+    );
   end loop;
 end;
 $$;
