@@ -29,8 +29,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
-      - run: supabase start -x studio,imgproxy,mailpit,logflare,vector,supavisor,edge-runtime
+          version: 3.5.0
+      - run: supabase start -x studio,imgproxy,mailpit,logflare,vector,supavisor,edge-runtime,postgrest,storage-api,postgres-meta,kong
       - run: supabase test db
   secrets:
     runs-on: ubuntu-latest
