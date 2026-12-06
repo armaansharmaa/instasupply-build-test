@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { StatusBar } from 'expo-status-bar';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -22,7 +21,6 @@ export function Screen({
     <SafeAreaView
       style={[styles.safe, { backgroundColor: dark ? theme.colors.ink : theme.colors.surface }]}
     >
-      <StatusBar style={dark ? 'light' : 'dark'} />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.safe}

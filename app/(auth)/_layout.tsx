@@ -6,9 +6,10 @@ export default function AuthLayout() {
   const challenge = useChallenge((state) => state.challenge);
   const verify = !!session && (!!status?.phone_confirmed || !!challenge);
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={{ headerShown: false, statusBarStyle: 'dark' }}>
       <Stack.Protected guard={!session}>
-        <Stack.Screen name="welcome" />
+        {/* The welcome screen is ink, so it needs light status bar content. */}
+        <Stack.Screen name="welcome" options={{ statusBarStyle: 'light' }} />
         <Stack.Screen name="sign-in" />
         <Stack.Screen name="sign-up" />
       </Stack.Protected>

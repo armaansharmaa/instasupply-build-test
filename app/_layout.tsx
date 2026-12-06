@@ -14,7 +14,6 @@ import { SpaceMono_400Regular } from '@expo-google-fonts/space-mono';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { StripeProvider, handleURLCallback } from '@stripe/stripe-react-native';
 import { Linking, Platform, StyleSheet } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
 import { env } from '../src/lib/env';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -77,7 +76,7 @@ function Gate() {
   const verified = !!session && !!status?.verified;
   return (
     <AuthContext.Provider value={{ session, status, refresh: statusQuery.refetch }}>
-      <Stack screenOptions={{ headerShown: false }}>
+      <Stack screenOptions={{ headerShown: false, statusBarStyle: 'dark' }}>
         <Stack.Protected guard={!verified}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
@@ -101,7 +100,6 @@ export default function RootLayout() {
             publishableKey={env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY}
             urlScheme="instasupply"
           >
-            <StatusBar style="dark" />
             <Gate />
           </StripeProvider>
         </QueryClientProvider>

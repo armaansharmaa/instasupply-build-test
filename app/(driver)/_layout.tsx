@@ -6,7 +6,7 @@ export default function DriverLayout() {
 
   return (
     <DriverDeliveriesProvider>
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack screenOptions={{ headerShown: false, statusBarStyle: 'dark' }} />
     </DriverDeliveriesProvider>
   );
 }
